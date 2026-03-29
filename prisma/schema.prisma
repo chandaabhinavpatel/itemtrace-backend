@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+
+  lostItems    LostItem[]
+  foundItems   FoundItem[]
+  claims       Claim[]
+}
+
+model LostItem {
+  id           String   @id @default(uuid())
+  title        String
+  description  String
+  category     String
+  locationLost String
+  dateLost     DateTime
+  status       ItemStatus @default(LOST)
+  imageUrl     String?
+  contactNumber String?
+  createdAt    DateTime @default(now())
+
+  userId       String
+  user         User @relation(fields: [userId], references: [id])
+
+  matches      Match[]
+}
+
+model FoundItem {
+  id           String   @id @default(uuid())
+  title        String
+  description  String
+  locationFound String
+  dateFound    DateTime
+  verified     Boolean  @default(false)
+  imageUrl     String?
+  contactNumber String?
+  createdAt    DateTime @default(now())
+
+  userId       String
+  user         User @relation(fields: [userId], references: [id])
+
+  matches      Match[]
+}
+
+model Match {
+  id          String @id @default(uuid())
+  lostItemId  String
+  foundItemId String
+  confidence  Float
+  createdAt   DateTime @default(now())
+
+  lostItem  LostItem  @relation(fields: [lostItemId], references: [id])
+  foundItem FoundItem @relation(fields: [foundItemId], references: [id])
+}
+
+model Claim {
+  id            String   @id @default(uuid())
+  itemId        String
+  claimerId     String
+  proofDetails  String
+  status        ClaimStatus @default(PENDING)
+  createdAt     DateTime @default(now())
+
+  claimer User @relation(fields: [claimerId], references: [id])
+  feedback ReturnFeedback?
+}
+
+model ReturnFeedback {
+  id        String   @id @default(uuid())
+  claimId   String   @unique
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  claim     Claim    @relation(fields: [claimId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum ItemStatus {
+  LOST
+  FOUND
+  MATCHED
+  CLAIMED
+  RETURNED
+}
+
+enum ClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RECEIVED
+}
